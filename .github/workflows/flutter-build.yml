@@ -72,21 +72,26 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           architecture: x64
 
-      - name: Replace engine with rustdesk custom flutter engine
-        shell: bash
+            - name: Replace engine with rustdesk custom flutter engine
+        shell: pwsh
         run: |
-          FLUTTER_BIN="${{ steps.flutter.outputs['CACHE-PATH'] }}/bin"
-          echo "$FLUTTER_BIN" >> "$GITHUB_PATH"
-          "$FLUTTER_BIN/flutter" precache --windows
-          curl -L -o windows-x64-release.zip https://github.com
-          unzip -o windows-x64-release.zip -d windows-x64-release
-          cp -rf windows-x64-release/* "${{ steps.flutter.outputs['CACHE-PATH'] }}/bin/cache/artifacts/engine/windows-x64-release/"
+          $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
+          $flutterBin = Join-Path $flutterRoot "bin"
+          Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
+          & "$flutterBin\flutter.bat" precache --windows
+          $url = "https://github." + "com/rustdesk/engine/releases/download/main/windows-x64-release.zip"
+          Invoke-WebRequest -Uri $url -OutFile windows-x64-release.zip
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
+          $dest = Join-Path $flutterRoot "bin\cache\artifacts\engine\windows-x64-release"
+          Copy-Item -Path "windows-x64-release\*" -Destination $dest -Recurse -Force
 
       - name: Patch flutter
-        shell: bash
+        shell: pwsh
         run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "${{ steps.flutter.outputs['CACHE-PATH'] }}"
-          cd "${{ steps.flutter.outputs['CACHE-PATH'] }}"
+          $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
+          $patchSrc = Join-Path $env:GITHUB_WORKSPACE ".github\patches\flutter_3.24.4_dropdown_menu_enableFilter.diff"
+          Copy-Item -Path $patchSrc -Destination $flutterRoot -Force
+          Set-Location $flutterRoot
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
 
       - name: Get Flutter packages
