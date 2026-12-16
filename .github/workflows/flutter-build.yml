@@ -72,23 +72,30 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           architecture: x64
 
-      - name: Replace engine with rustdesk custom flutter engine
+      - name: Install flutter & custom RustDesk engine
         shell: pwsh
         run: |
+          $fUrl = "https://storage.googleapis." + "com/flutter_infra_release/releases/stable/windows/flutter_windows_3.24.5-stable.zip"
+          Invoke-WebRequest -Uri $fUrl -OutFile C:\flutter.zip
+          Expand-Archive -Path C:\flutter.zip -DestinationPath C:\ -Force
+          Remove-Item C:\flutter.zip -Force
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\flutter\bin"
+          $env:PATH = "C:\flutter\bin;" + $env:PATH
+          git config --global --add safe.directory C:/flutter
           flutter precache --windows
-          $url = "https://github." + "com/rustdesk/engine/releases/download/main/windows-x64-release.zip"
-          Invoke-WebRequest -Uri $url -OutFile windows-x64-release.zip
+          $eUrl = "https://github." + "com/rustdesk/engine/releases/download/main/windows-x64-release.zip"
+          Invoke-WebRequest -Uri $eUrl -OutFile windows-x64-release.zip
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
-          $dest = Join-Path $env:FLUTTER_ROOT "bin\cache\artifacts\engine\windows-x64-release"
-          Copy-Item -Path "windows-x64-release\*" -Destination $dest -Recurse -Force
+          Copy-Item -Path "windows-x64-release\*" -Destination "C:\flutter\bin\cache\artifacts\engine\windows-x64-release" -Recurse -Force
 
       - name: Patch flutter
         shell: pwsh
         run: |
           $patchSrc = Join-Path $env:GITHUB_WORKSPACE ".github\patches\flutter_3.24.4_dropdown_menu_enableFilter.diff"
-          Copy-Item -Path $patchSrc -Destination $env:FLUTTER_ROOT -Force
-          Set-Location $env:FLUTTER_ROOT
+          Copy-Item -Path $patchSrc -Destination "C:\flutter" -Force
+          Set-Location "C:\flutter"
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+
 
       - name: Get Flutter packages
         working-directory: flutter
