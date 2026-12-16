@@ -72,7 +72,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           architecture: x64
 
-            - name: Replace engine with rustdesk custom flutter engine
+      - name: Replace engine with rustdesk custom flutter engine
         shell: pwsh
         run: |
           $flutterRoot = "${{ steps.flutter.outputs['CACHE-PATH'] }}"
