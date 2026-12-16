@@ -75,25 +75,19 @@ jobs:
       - name: Replace engine with rustdesk custom flutter engine
         shell: pwsh
         run: |
-          $flutterBat = Get-ChildItem -Path "C:\hostedtoolcache" -Filter "flutter.bat" -Recurse | Select-Object -First 1
-          $flutterBin = $flutterBat.DirectoryName
-          $flutterRoot = $flutterBat.Directory.Parent.FullName
-          Add-Content -Path $env:GITHUB_PATH -Value $flutterBin
-          & $flutterBat.FullName precache --windows
+          flutter precache --windows
           $url = "https://github." + "com/rustdesk/engine/releases/download/main/windows-x64-release.zip"
           Invoke-WebRequest -Uri $url -OutFile windows-x64-release.zip
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
-          $dest = Join-Path $flutterRoot "bin\cache\artifacts\engine\windows-x64-release"
+          $dest = Join-Path $env:FLUTTER_ROOT "bin\cache\artifacts\engine\windows-x64-release"
           Copy-Item -Path "windows-x64-release\*" -Destination $dest -Recurse -Force
 
       - name: Patch flutter
         shell: pwsh
         run: |
-          $flutterBat = Get-ChildItem -Path "C:\hostedtoolcache" -Filter "flutter.bat" -Recurse | Select-Object -First 1
-          $flutterRoot = $flutterBat.Directory.Parent.FullName
           $patchSrc = Join-Path $env:GITHUB_WORKSPACE ".github\patches\flutter_3.24.4_dropdown_menu_enableFilter.diff"
-          Copy-Item -Path $patchSrc -Destination $flutterRoot -Force
-          Set-Location $flutterRoot
+          Copy-Item -Path $patchSrc -Destination $env:FLUTTER_ROOT -Force
+          Set-Location $env:FLUTTER_ROOT
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
 
       - name: Get Flutter packages
