@@ -1,4 +1,4 @@
-name: Build DJML-Desk (Windows 64-bit & 32-bit)
+name: Build DJML-Desk (Windows 64-bit)
 
 on:
   workflow_dispatch:
@@ -35,7 +35,6 @@ jobs:
       matrix:
         job:
           - { target: windows-2022, platform: x64 }
-          - { target: windows-2022, platform: Win32 }
     with:
       upload-artifact: true
       target: ${{ matrix.job.target }}
@@ -44,29 +43,9 @@ jobs:
       target_version: Windows10
 
   build-for-windows-flutter:
-    name: ${{ matrix.job.target }}
+    name: x86_64-pc-windows-msvc
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
-    runs-on: ${{ matrix.job.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        job:
-          - {
-              target: x86_64-pc-windows-msvc,
-              os: windows-2022,
-              arch: x86_64,
-              flutter-arch: x64,
-              vcpkg-triplet: x64-windows-static,
-              build-args: "--vram",
-            }
-          - {
-              target: i686-pc-windows-msvc,
-              os: windows-2022,
-              arch: i686,
-              flutter-arch: x86,
-              vcpkg-triplet: x86-windows-static,
-              build-args: "",
-            }
+    runs-on: windows-2022
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
@@ -91,32 +70,35 @@ jobs:
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: ${{ matrix.job.flutter-arch }}
+          architecture: x64
 
-      - name: Replace engine with rustdesk custom flutter engine (x64)
-        if: ${{ matrix.job.arch == 'x86_64' }}
+      - name: Replace engine with rustdesk custom flutter engine
+        shell: bash
         run: |
-          flutter precache --windows
-          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
-          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          mv -Force windows-x64-release/* C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+          FLUTTER_BIN="${{ steps.flutter.outputs['CACHE-PATH'] }}/bin"
+          echo "$FLUTTER_BIN" >> "$GITHUB_PATH"
+          "$FLUTTER_BIN/flutter" precache --windows
+          curl -L -o windows-x64-release.zip https://github.com
+          unzip -o windows-x64-release.zip -d windows-x64-release
+          cp -rf windows-x64-release/* "${{ steps.flutter.outputs['CACHE-PATH'] }}/bin/cache/artifacts/engine/windows-x64-release/"
 
       - name: Patch flutter
         shell: bash
         run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
-          cd $(dirname $(dirname $(which flutter)))
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff "${{ steps.flutter.outputs['CACHE-PATH'] }}"
+          cd "${{ steps.flutter.outputs['CACHE-PATH'] }}"
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
 
       - name: Get Flutter packages
         working-directory: flutter
+        shell: bash
         run: flutter pub get --enforce-lockfile
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9
         with:
           toolchain: ${{ env.SCITER_RUST_VERSION }}
-          targets: ${{ matrix.job.target }}
+          targets: x86_64-pc-windows-msvc
           components: "rustfmt"
 
       - name: Setup vcpkg
@@ -127,20 +109,20 @@ jobs:
 
       - name: Install vcpkg dependencies
         env:
-          VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.job.vcpkg-triplet }}
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
         shell: bash
         run: |
-          $VCPKG_ROOT/vcpkg install --triplet ${{ matrix.job.vcpkg-triplet }} --x-install-root="$VCPKG_ROOT/installed"
+          $VCPKG_ROOT/vcpkg install --triplet x64-windows-static --x-install-root="$VCPKG_ROOT/installed"
 
       - name: Build DJML-Desk
         run: |
-          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec ${{ matrix.job.build-args }}
-          mv ./flutter/build/windows/${{ matrix.job.flutter-arch }}/runner/Release ./rustdesk
+          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
+          mv ./flutter/build/windows/x64/runner/Release ./rustdesk
 
       - name: Download RustDeskTempTopMostWindow artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          name: ${{ matrix.job.arch == 'x86_64' && 'topmostwindow-artifacts-x64' || 'topmostwindow-artifacts-Win32' }}
+          name: topmostwindow-artifacts-x64
           path: "./rustdesk"
 
       - name: Add MSBuild to PATH
@@ -148,21 +130,20 @@ jobs:
         with:
           msbuild-architecture: x86
 
-      - name: Build DJML-Desk MSI & EXE
+      - name: Build DJML-Desk MSI
         run: |
           mkdir -p ./SignOutput
           pushd ./res/msi
           python preprocess.py --arp -d ../../rustdesk --app-name DJML-Desk
           nuget restore msi.sln
-          $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'x86_64') { 'x64' } else { 'x86' }
-          msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
+          msbuild msi.sln -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10
           $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
-          mv $msi.FullName ../../SignOutput/DJML-Desk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          mv $msi.FullName ../../SignOutput/DJML-Desk-${{ env.VERSION }}-x86_64.msi
           popd
 
       - name: Upload DJML-Desk Windows Installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: DJML-Desk-windows-${{ matrix.job.arch }}
-          path: ./SignOutput/DJML-Desk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          name: DJML-Desk-windows-x86_64
+          path: ./SignOutput/DJML-Desk-${{ env.VERSION }}-x86_64.msi
           if-no-files-found: error
