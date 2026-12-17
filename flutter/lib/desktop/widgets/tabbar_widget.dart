@@ -647,19 +647,19 @@ class _DesktopTabState extends State<DesktopTab>
                     Offstage(
                       offstage: kUseCompatibleUiMode || isMacOS,
                       child: Row(children: [
-                                    Offstage(
-                          Offstage(
-              offstage: !showLogo,
-              child: loadIcon(24),
-            ),
-            Offstage(
-              offstage: !showTitle,
-              child: const Text(
-                "DJML-Desk",
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-              ).marginOnly(left: 8),
-            ),
-                ]).marginOnly(
+                        Offstage(
+                          offstage: !showLogo,
+                          child: loadIcon(24),
+                        ),
+                        Offstage(
+                          offstage: !showTitle,
+                          child: const Text(
+                            "DJML-Desk",
+                            style: TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w700),
+                          ).marginOnly(left: 8),
+                        ),
+                      ]).marginOnly(
                         left: 5,
                         right: 10,
                       ),
