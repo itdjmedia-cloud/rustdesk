@@ -25,7 +25,7 @@ jobs:
     needs: [validate-update-metadata-keys]
     uses: ./.github/workflows/bridge.yml
     with:
-      use-cache: true
+      use-cache: false
 
   build-RustDeskTempTopMostWindow:
     needs: [validate-update-metadata-keys]
