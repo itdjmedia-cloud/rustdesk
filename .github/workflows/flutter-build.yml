@@ -38,7 +38,7 @@ jobs:
 
   build-for-windows-flutter:
     name: x86_64-pc-windows-msvc
-    needs: [build-RustDeskTempTopMostWindow, generate-bridge]
+    needs: [build-RustDeskTempTopMostWindow]
     runs-on: windows-2022
     steps:
       - name: Checkout source code
@@ -47,19 +47,10 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      
       - name: Install LLVM and Clang
         uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0
         with:
           version: ${{ env.LLVM_VERSION }}
-
-      - name: Install flutter
-        id: flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
-        with:
-          channel: "stable"
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: x64
 
       - name: Install flutter & custom RustDesk engine
         shell: pwsh
@@ -84,7 +75,6 @@ jobs:
           Copy-Item -Path $patchSrc -Destination "C:\flutter" -Force
           Set-Location "C:\flutter"
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
-
 
       - name: Get Flutter packages
         working-directory: flutter
@@ -148,4 +138,3 @@ jobs:
           name: DJML-Desk-windows-x86_64
           path: ./SignOutput/DJML-Desk-${{ env.VERSION }}-x86_64.msi
           if-no-files-found: error
-
