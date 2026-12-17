@@ -263,7 +263,7 @@ class DesktopTab extends StatefulWidget {
     Key? key,
     required this.controller,
     this.showLogo = true,
-    this.showTitle = false,
+    this.showTitle = true,
     this.showMinimize = true,
     this.showMaximize = true,
     this.showClose = true,
@@ -647,17 +647,17 @@ class _DesktopTabState extends State<DesktopTab>
                     Offstage(
                       offstage: kUseCompatibleUiMode || isMacOS,
                       child: Row(children: [
-                        Offstage(
-                          offstage: !showLogo,
-                          child: loadIcon(16),
-                        ),
-                        Offstage(
-                            offstage: !showTitle,
-                            child: const Text(
-                              "RustDesk",
-                              style: TextStyle(fontSize: 13),
-                            ).marginOnly(left: 2))
-                      ]).marginOnly(
+                                    Offstage(
+              offstage: !showLogo,
+              child: loadIcon(24),
+            ),
+            Offstage(
+              offstage: !showTitle,
+              child: const Text(
+                "DJML-Desk",
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              ).marginOnly(left: 8),
+                ]).marginOnly(
                         left: 5,
                         right: 10,
                       ),
