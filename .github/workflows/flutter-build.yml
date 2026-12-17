@@ -139,8 +139,12 @@ jobs:
           msbuild-architecture: x86
 
       - name: Build DJML-Desk MSI
+        shell: pwsh
         run: |
           mkdir -p ./SignOutput
+          if (Test-Path ./rustdesk/rustdesk.exe) {
+            Rename-Item -Path ./rustdesk/rustdesk.exe -NewName "DJML-Desk.exe"
+          }
           pushd ./res/msi
           python preprocess.py --arp -d ../../rustdesk --app-name DJML-Desk
           nuget restore msi.sln
@@ -155,3 +159,4 @@ jobs:
           name: DJML-Desk-windows-x86_64
           path: ./SignOutput/DJML-Desk-${{ env.VERSION }}-x86_64.msi
           if-no-files-found: error
+
