@@ -648,6 +648,7 @@ class _DesktopTabState extends State<DesktopTab>
                       offstage: kUseCompatibleUiMode || isMacOS,
                       child: Row(children: [
                                     Offstage(
+                          Offstage(
               offstage: !showLogo,
               child: loadIcon(24),
             ),
@@ -657,6 +658,7 @@ class _DesktopTabState extends State<DesktopTab>
                 "DJML-Desk",
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
               ).marginOnly(left: 8),
+            ),
                 ]).marginOnly(
                         left: 5,
                         right: 10,
